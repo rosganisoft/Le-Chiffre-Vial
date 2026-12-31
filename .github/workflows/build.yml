@@ -1,0 +1,34 @@
+name: Build Le Chiffre 34 firmware
+on: [push, workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: ghcr.io/qmk/qmk_cli@sha256:2dc05fc9f32efebd6b05c2b8676ee548358bc7e151e9dbf4dac6b6eed4513b07
+    steps:
+      - name: Get keyboard files
+        uses: actions/checkout@v4
+        with:
+          path: user
+
+      - name: Get Vial-QMK
+        uses: actions/checkout@v4
+        with:
+          repository: vial-kb/vial-qmk
+          ref: dd43959ae5c08d8a28d38a1acf7b04e86b14a344
+          path: vial-qmk
+          submodules: recursive
+
+      - name: Build
+        run: |
+          git config --global --add safe.directory "$PWD/vial-qmk"
+          mkdir -p vial-qmk/keyboards/handwired
+          cp -r user/lechiffre34 vial-qmk/keyboards/handwired/
+          make -C vial-qmk handwired/lechiffre34:vial
+
+      - name: Save the .uf2
+        uses: actions/upload-artifact@v4
+        with:
+          name: lechiffre34-vial-firmware
+          path: vial-qmk/*.uf2
+          if-no-files-found: error
